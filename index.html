@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>SEÑAL ENTRANTE — MI NACHY</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ══════════════════════════════════════
+       VARIABLES
+    ══════════════════════════════════════ */
+    :root {
+      --negro:    #000000;
+      --negro2:   #0a0a0a;
+      --negro3:   #111111;
+      --gris1:    #1a1a1a;
+      --gris2:    #2a2a2a;
+      --gris3:    #444444;
+      --gris4:    #888888;
+      --plata:    #C0C0C0;
+      --plata2:   #E8E8E8;
+      --plata3:   #A0A0A0;
+      --blanco:   #FFFFFF;
+      --acento:   #CCCCCC;
+      --verde:    #00FF41;  /* solo para efecto terminal breve */
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--negro);
+      font-family: 'Rajdhani', sans-serif;
+      color: var(--blanco);
+      user-select: none;
+    }
+
+    /* ══════════════════════════════════════
+       SCANLINES — efecto TV clásica
+    ══════════════════════════════════════ */
+    #scanlines {
+      position: fixed; inset: 0; z-index: 999;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+    }
+
+    /* ══════════════════════════════════════
+       CANVAS ESTÁTICA Y PARTÍCULAS
+    ══════════════════════════════════════ */
+    #canvas-static,
+    #canvas-parts,
+    #canvas-glitch {
+      position: fixed; inset: 0;
+      pointer-events: none;
+    }
+    #canvas-static { z-index: 1; }
+    #canvas-parts  { z-index: 2; }
+    #canvas-glitch { z-index: 998; opacity: 0; transition: opacity .1s; }
+    #canvas-glitch.activo { opacity: 1; }
+
+    /* ══════════════════════════════════════
+       PANTALLA DE BIENVENIDA — SEÑAL
+    ══════════════════════════════════════ */
+    #welcome {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: var(--negro);
+      transition: opacity .6s ease, visibility .6s ease;
+      padding: 30px;
+      text-align: center;
+    }
+    #welcome.oculto { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .w-signal {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(10px, 2.5vw, 13px);
+      color: var(--verde);
+      letter-spacing: 3px;
+      margin-bottom: 20px;
+      animation: parpadeo .8s step-end infinite;
+    }
+    @keyframes parpadeo { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .w-titulo {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(28px, 9vw, 60px);
+      font-weight: 900;
+      color: var(--blanco);
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      position: relative;
+      margin-bottom: 6px;
+      animation: glitchTxt 4s infinite;
+    }
+    @keyframes glitchTxt {
+      0%,90%,100% { text-shadow: none; transform: none; }
+      92% { text-shadow: -3px 0 var(--verde), 3px 0 var(--plata3); transform: skewX(-2deg); }
+      94% { text-shadow: 3px 0 var(--plata), -3px 0 rgba(200,200,200,.5); transform: skewX(2deg); }
+      96% { text-shadow: none; transform: none; }
+      98% { text-shadow: -2px 0 var(--plata2); transform: skewX(-1deg); }
+    }
+
+    .w-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(9px, 2vw, 12px);
+      color: var(--gris4);
+      letter-spacing: 4px;
+      margin-bottom: 36px;
+      text-transform: uppercase;
+    }
+
+    .w-linea {
+      width: min(300px, 80vw); height: 1px;
+      background: linear-gradient(90deg, transparent, var(--plata3), transparent);
+      margin: 0 auto 36px;
+      position: relative;
+    }
+    .w-linea::before, .w-linea::after {
+      content: '◈'; position: absolute; top: 50%; transform: translateY(-50%);
+      color: var(--plata3); font-size: 9px;
+    }
+    .w-linea::before { left: 15%; } .w-linea::after { right: 15%; }
+
+    .btn-desencriptar {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(10px, 2.8vw, 14px);
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: 15px 36px;
+      border-radius: 4px;
+      border: 1px solid var(--plata3);
+      background: transparent;
+      color: var(--plata2);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all .3s ease;
+      box-shadow: 0 0 20px rgba(192,192,192,0.15), inset 0 0 20px rgba(192,192,192,0.03);
+      animation: pulsarBtn 2.5s ease-in-out infinite;
+    }
+    @keyframes pulsarBtn {
+      0%,100% { box-shadow: 0 0 15px rgba(192,192,192,.12); }
+      50%      { box-shadow: 0 0 35px rgba(192,192,192,.35), 0 0 60px rgba(192,192,192,.1); }
+    }
+    .btn-desencriptar::before {
+      content: '';
+      position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent);
+      transition: left .5s ease;
+    }
+    .btn-desencriptar:hover::before { left: 150%; }
+    .btn-desencriptar:hover {
+      background: rgba(192,192,192,.08);
+      border-color: var(--blanco);
+      color: var(--blanco);
+      box-shadow: 0 0 40px rgba(192,192,192,.4);
+    }
+
+    /* Señal de entrada parpadeante arriba */
+    .w-incoming {
+      position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .w-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--verde);
+      animation: parpadeo .6s step-end infinite;
+    }
+    .w-dot:nth-child(2) { animation-delay: .2s; }
+    .w-dot:nth-child(3) { animation-delay: .4s; }
+    .w-incoming-txt {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px; color: var(--verde); letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* ══════════════════════════════════════
+       EFECTO GLITCH DE TRANSICIÓN
+    ══════════════════════════════════════ */
+    #glitch-screen {
+      position: fixed; inset: 0; z-index: 500;
+      background: var(--negro);
+      pointer-events: none;
+      opacity: 0;
+    }
+    #glitch-screen.activo { animation: glitchEntrada .8s ease-out forwards; }
+    @keyframes glitchEntrada {
+      0%  { opacity: 1; }
+      15% { opacity: 1; clip-path: inset(10% 0 80% 0); transform: translateX(-8px); }
+      30% { opacity: 1; clip-path: inset(60% 0 20% 0); transform: translateX(8px); }
+      45% { opacity: 1; clip-path: inset(30% 0 50% 0); transform: translateX(-4px); }
+      60% { opacity: 1; clip-path: none; transform: translateX(0); }
+      100%{ opacity: 0; }
+    }
+
+    /* ══════════════════════════════════════
+       SISTEMA DE MODALES
+    ══════════════════════════════════════ */
+    #modal-container {
+      position: fixed; inset: 0; z-index: 300;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+
+    .modal-screen {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity .6s ease, transform .6s ease;
+      transform: translateY(16px);
+      text-align: center;
+    }
+    .modal-screen.activo  { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .modal-screen.saliendo { opacity: 0; transform: translateY(-16px);
+      transition: opacity .35s ease, transform .35s ease; pointer-events: none; }
+
+    /* Tarjeta base */
+    .mcard {
+      width: min(500px, 93vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #111111 0%, #0a0a0a 100%);
+      border: 1px solid var(--gris2);
+      border-radius: 6px;
+      padding: 34px 30px;
+      position: relative;
+      box-shadow:
+        0 0 60px rgba(0,0,0,.8),
+        0 0 1px var(--gris3),
+        inset 0 0 40px rgba(0,0,0,.5);
+    }
+    /* Esquinas decorativas */
+    .mcard::before, .mcard::after {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px;
+      border-color: var(--plata3);
+      border-style: solid;
+    }
+    .mcard::before { top: 10px; left: 10px; border-width: 1px 0 0 1px; }
+    .mcard::after  { bottom: 10px; right: 10px; border-width: 0 1px 1px 0; }
+    /* Línea superior e inferior */
+    .mcard-linea-t, .mcard-linea-b {
+      position: absolute; left: 14%; right: 14%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gris3), transparent);
+    }
+    .mcard-linea-t { top: -1px; }
+    .mcard-linea-b { bottom: -1px; }
+
+    /* Scroll */
+    .mcard::-webkit-scrollbar { width: 3px; }
+    .mcard::-webkit-scrollbar-thumb { background: var(--gris3); border-radius: 3px; }
+
+    /* ══════════════════════════════════════
+       TIPOGRAFÍAS MODALES
+    ══════════════════════════════════════ */
+    .t-codigo {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(9px, 2vw, 11px);
+      color: var(--verde);
+      letter-spacing: 3px; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .t-grande {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(28px, 8vw, 48px);
+      color: var(--blanco);
+      letter-spacing: 4px;
+      line-height: 1.1;
+    }
+    .t-orbitron {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(12px, 3.5vw, 20px);
+      color: var(--plata2);
+      letter-spacing: 3px;
+    }
+    .t-medio {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: clamp(13px, 3.5vw, 17px);
+      color: var(--plata);
+      letter-spacing: 1px;
+      line-height: 1.6;
+      font-weight: 300;
+    }
+    .t-small {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(9px, 2vw, 11px);
+      color: var(--gris4);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .sep {
+      width: min(280px, 75vw); height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gris3), transparent);
+      margin: 14px auto;
+      position: relative;
+    }
+    .sep::before, .sep::after {
+      content: '◈'; position: absolute; top: 50%; transform: translateY(-50%);
+      color: var(--gris3); font-size: 8px;
+    }
+    .sep::before { left: 20%; } .sep::after { right: 20%; }
+
+    /* ══════════════════════════════════════
+       MODAL 0 — ACCESO CONCEDIDO
+    ══════════════════════════════════════ */
+    .m0-acceso {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(22px, 7vw, 42px);
+      font-weight: 900;
+      color: var(--blanco);
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      position: relative;
+      margin: 10px 0;
+      animation: glitchTxt 3s infinite;
+    }
+    .m0-acceso span {
+      display: block;
+      font-size: clamp(10px, 2.5vw, 13px);
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--verde);
+      letter-spacing: 4px;
+      margin-bottom: 8px;
+      font-weight: 400;
+    }
+    .m0-nombre {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(32px, 10vw, 58px);
+      letter-spacing: 6px;
+      color: transparent;
+      background: linear-gradient(135deg, var(--gris3) 0%, var(--plata2) 45%, var(--blanco) 55%, var(--plata3) 100%);
+      -webkit-background-clip: text; background-clip: text;
+      filter: drop-shadow(0 0 12px rgba(192,192,192,.5));
+      margin: 6px 0 14px;
+      animation: brillarPlata 2.5s ease-in-out infinite alternate;
+    }
+    @keyframes brillarPlata {
+      0%  { filter: drop-shadow(0 0 8px rgba(192,192,192,.3)); }
+      100%{ filter: drop-shadow(0 0 22px rgba(255,255,255,.6)); }
+    }
+
+    /* ══════════════════════════════════════
+       MODAL 1 — NASSIRY / NACHY
+    ══════════════════════════════════════ */
+    .m1-nachy {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(50px, 17vw, 100px);
+      font-weight: 400;
+      letter-spacing: 8px;
+      color: transparent;
+      background: linear-gradient(160deg,
+        var(--gris3) 0%,
+        var(--plata3) 25%,
+        var(--blanco) 50%,
+        var(--plata2) 70%,
+        var(--gris4) 100%);
+      -webkit-background-clip: text; background-clip: text;
+      filter: drop-shadow(0 0 18px rgba(192,192,192,.4));
+      line-height: .95;
+      display: block;
+      margin: 10px 0 6px;
+      animation: glitchNachy 5s infinite;
+    }
+    @keyframes glitchNachy {
+      0%,88%,100% { transform: none; filter: drop-shadow(0 0 18px rgba(192,192,192,.4)); }
+      90% { transform: skewX(-4deg) translateX(-4px); filter: drop-shadow(4px 0 rgba(255,255,255,.6)) drop-shadow(-4px 0 rgba(100,100,100,.6)); }
+      92% { transform: skewX(3deg) translateX(3px); }
+      94% { transform: none; }
+      96% { transform: skewX(-1deg); }
+    }
+    .m1-cumple {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(11px, 3vw, 16px);
+      color: var(--plata3);
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* Typewriter */
+    .typewriter {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(11px, 2.8vw, 14px);
+      color: var(--plata);
+      letter-spacing: 1px;
+      border-right: 2px solid var(--plata3);
+      white-space: nowrap;
+      overflow: hidden;
+      width: 0;
+      animation: typing 2.5s steps(40,end) 0.5s forwards, cursorBlink .8s step-end infinite;
+    }
+    @keyframes typing    { from{width:0} to{width:100%} }
+    @keyframes cursorBlink { 0%,100%{border-color:var(--plata3)} 50%{border-color:transparent} }
+
+    /* ══════════════════════════════════════
+       MODAL 2 — DETALLES
+    ══════════════════════════════════════ */
+    .det-row {
+      display: flex; align-items: flex-start; gap: 14px;
+      margin: 12px 0; text-align: left;
+    }
+    .det-row:first-child { margin-top: 0; }
+    .det-row:last-child  { margin-bottom: 0; }
+    .det-icon {
+      font-size: 20px; flex-shrink: 0; width: 32px; text-align: center;
+      filter: grayscale(1) brightness(1.4);
+      margin-top: 2px;
+    }
+    .det-info { flex: 1; }
+    .det-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px; letter-spacing: 3px;
+      color: var(--gris4); text-transform: uppercase;
+    }
+    .det-valor {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: clamp(13px, 3.2vw, 16px);
+      color: var(--plata2); letter-spacing: 1px;
+      margin-top: 3px; line-height: 1.4; font-weight: 600;
+    }
+
+    /* ══════════════════════════════════════
+       MODAL 3 — UBICACIÓN
+    ══════════════════════════════════════ */
+    .m3-pin {
+      font-size: clamp(44px, 12vw, 65px);
+      margin-bottom: 10px; display: block;
+      filter: grayscale(1) brightness(1.5);
+      animation: bounce 2s ease-in-out infinite;
+    }
+    @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+    /* ══════════════════════════════════════
+       MODAL 4 — COUNTDOWN
+    ══════════════════════════════════════ */
+    .cd-wrap { display: flex; gap: 10px; justify-content: center; margin: 16px 0; }
+    .cd-box {
+      display: flex; flex-direction: column; align-items: center;
+      background: var(--gris1);
+      border: 1px solid var(--gris2);
+      border-radius: 4px; padding: 10px 12px; min-width: 56px;
+      position: relative; overflow: hidden;
+    }
+    .cd-box::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(192,192,192,.04) 0%, transparent 100%);
+    }
+    .cd-num {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(18px, 5vw, 28px);
+      color: var(--blanco); line-height: 1;
+      text-shadow: 0 0 10px rgba(192,192,192,.4);
+    }
+    .cd-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 8px; letter-spacing: 2px;
+      color: var(--gris4); text-transform: uppercase; margin-top: 4px;
+    }
+
+    /* ══════════════════════════════════════
+       BOTONES
+    ══════════════════════════════════════ */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(9px, 2.2vw, 12px);
+      letter-spacing: 3px; text-transform: uppercase;
+      text-decoration: none;
+      padding: 13px 28px; border-radius: 4px;
+      cursor: pointer; border: none; outline: none;
+      position: relative; overflow: hidden;
+      transition: all .3s ease;
+    }
+    .btn-primary {
+      background: transparent;
+      border: 1px solid var(--plata3);
+      color: var(--plata2);
+      box-shadow: 0 0 15px rgba(192,192,192,.1);
+    }
+    .btn-primary:hover {
+      background: rgba(192,192,192,.07);
+      border-color: var(--blanco);
+      color: var(--blanco);
+      box-shadow: 0 0 30px rgba(192,192,192,.25);
+    }
+    .btn-white {
+      background: var(--blanco);
+      color: var(--negro);
+      font-weight: 700;
+      box-shadow: 0 0 25px rgba(255,255,255,.2);
+    }
+    .btn-white:hover {
+      box-shadow: 0 0 45px rgba(255,255,255,.45);
+      transform: translateY(-2px);
+    }
+    .btn-maps {
+      background: transparent;
+      border: 1px solid var(--plata3);
+      color: var(--plata2);
+      box-shadow: 0 0 15px rgba(192,192,192,.1);
+    }
+    .btn-maps:hover {
+      background: rgba(192,192,192,.07);
+      border-color: var(--blanco);
+      box-shadow: 0 0 30px rgba(192,192,192,.3);
+    }
+    /* Shine */
+    .btn::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.1) 50%, transparent 70%);
+      transform: translateX(-100%); transition: transform .5s ease;
+    }
+    .btn:hover::after { transform: translateX(100%); }
+
+    /* ══════════════════════════════════════
+       DOTS NAVEGACIÓN
+    ══════════════════════════════════════ */
+    #dots {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 7px; z-index: 400; opacity: 0; transition: opacity .5s;
+    }
+    #dots.visible { opacity: 1; }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--gris2); border: 1px solid var(--gris3);
+      transition: all .3s ease;
+    }
+    .dot.activo {
+      background: var(--plata2);
+      box-shadow: 0 0 8px rgba(192,192,192,.6);
+      transform: scale(1.4);
+    }
+
+    /* Botón música */
+    #music-btn {
+      position: fixed; bottom: 18px; right: 18px; z-index: 500;
+      background: var(--gris1); border: 1px solid var(--gris3);
+      color: var(--plata); width: 40px; height: 40px;
+      border-radius: 4px; font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 12px rgba(0,0,0,.5); transition: all .3s ease;
+    }
+    #music-btn:hover { border-color: var(--plata); color: var(--blanco); }
+
+    /* Marco esquinas globales */
+    .gcorner {
+      position: fixed; width: 50px; height: 50px;
+      border-color: rgba(192,192,192,.2); border-style: solid;
+      z-index: 50; pointer-events: none;
+    }
+    .gc-tl { top:12px; left:12px;  border-width:1px 0 0 1px; }
+    .gc-tr { top:12px; right:12px; border-width:1px 1px 0 0; }
+    .gc-bl { bottom:12px; left:12px;  border-width:0 0 1px 1px; }
+    .gc-br { bottom:12px; right:12px; border-width:0 1px 1px 0; }
+
+    /* ══════════════════════════════════════
+       ALERTA PRESENTE
+    ══════════════════════════════════════ */
+    .alerta-presente {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(192,192,192,.06);
+      border: 1px solid rgba(192,192,192,.2);
+      border-left: 3px solid var(--plata2);
+      border-radius: 4px;
+      padding: 11px 16px;
+      margin: 14px 0;
+      text-align: left;
+    }
+    .alerta-presente-txt {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(9px, 2.2vw, 11px);
+      color: var(--plata); letter-spacing: 1px;
+      line-height: 1.5;
+    }
+    .alerta-presente-txt strong {
+      color: var(--blanco); display: block; margin-bottom: 2px;
+      letter-spacing: 2px; font-size: clamp(10px, 2.5vw, 13px);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Scanlines -->
+<div id="scanlines"></div>
+
+<!-- Canvas -->
+<canvas id="canvas-static"></canvas>
+<canvas id="canvas-parts"></canvas>
+<canvas id="canvas-glitch"></canvas>
+
+<!-- Efecto glitch transición -->
+<div id="glitch-screen"></div>
+
+<!-- Marco global -->
+<div class="gcorner gc-tl"></div>
+<div class="gcorner gc-tr"></div>
+<div class="gcorner gc-bl"></div>
+<div class="gcorner gc-br"></div>
+
+<!-- ══════════════════════════════════════
+     PANTALLA BIENVENIDA
+══════════════════════════════════════ -->
+<div id="welcome">
+  <div class="w-incoming">
+    <div class="w-dot"></div>
+    <div class="w-dot"></div>
+    <div class="w-dot"></div>
+    <div class="w-incoming-txt">señal entrante</div>
+  </div>
+
+  <div class="w-signal">// TRANSMISIÓN ENCRIPTADA DETECTADA //</div>
+
+  <div class="w-titulo">MI NACHY</div>
+  <div class="w-sub">Protocolo de invitación · Acceso restringido</div>
+
+  <div class="w-linea"></div>
+
+  <button class="btn-desencriptar" onclick="entrar()">
+    [ DESENCRIPTAR MENSAJE ]
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════
+     DOTS
+══════════════════════════════════════ -->
+<div id="dots">
+  <div class="dot" data-i="0"></div>
+  <div class="dot" data-i="1"></div>
+  <div class="dot" data-i="2"></div>
+  <div class="dot" data-i="3"></div>
+  <div class="dot" data-i="4"></div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODALES
+══════════════════════════════════════ -->
+<div id="modal-container">
+
+  <!-- ── MODAL 0 — ACCESO CONCEDIDO + NOMBRE INVITADO ── -->
+  <div class="modal-screen" id="modal-0">
+    <div class="mcard">
+      <div class="mcard-linea-t"></div>
+      <div class="t-codigo">// sistema desbloqueado //</div>
+      <div class="sep"></div>
+      <div class="m0-acceso">
+        <span>▸ ACCESO CONCEDIDO ◂</span>
+        Bienvenid@
+      </div>
+      <div class="m0-nombre" id="nombre-inv">INVITADO</div>
+      <div class="sep"></div>
+      <div class="t-small" style="margin-bottom:22px; line-height:1.7;">
+        Este mensaje fue enviado<br/>exclusivamente para ti
+      </div>
+      <button class="btn btn-primary" onclick="irModal(1)">
+        CONTINUAR &nbsp;▸
+      </button>
+      <div class="mcard-linea-b"></div>
+    </div>
+  </div>
+
+  <!-- ── MODAL 1 — MI NACHY ── -->
+  <div class="modal-screen" id="modal-1">
+    <div class="mcard">
+      <div class="mcard-linea-t"></div>
+      <div class="t-codigo">// sujeto identificado //</div>
+      <div class="sep"></div>
+      <span class="m1-nachy">MI NACHY</span>
+      <div class="m1-cumple">★ CUMPLEAÑOS ★</div>
+      <div class="sep"></div>
+      <div class="typewriter" id="tw-txt">Has sido elegid@ para celebrar esta noche.</div>
+      <div style="height:16px;"></div>
+      <div class="t-medio" style="font-size:clamp(12px,3vw,15px); margin-bottom:22px;">
+        Una noche diferente te espera.<br/>Nassiry lo hace grande. 🖤
+      </div>
+      <button class="btn btn-primary" onclick="irModal(2)">
+        VER DETALLES &nbsp;▸
+      </button>
+      <div class="mcard-linea-b"></div>
+    </div>
+  </div>
+
+  <!-- ── MODAL 2 — DETALLES ── -->
+  <div class="modal-screen" id="modal-2">
+    <div class="mcard">
+      <div class="mcard-linea-t"></div>
+      <div class="t-codigo">// datos de la misión //</div>
+      <div class="sep"></div>
+
+      <div class="det-row">
+        <div class="det-icon">📅</div>
+        <div class="det-info">
+          <div class="det-label">Fecha</div>
+          <div class="det-valor">Jueves 10 de Diciembre, 2026</div>
+        </div>
+      </div>
+
+      <div class="det-row">
+        <div class="det-icon">🕐</div>
+        <div class="det-info">
+          <div class="det-label">Hora</div>
+          <div class="det-valor">En la noche · La hora exacta se confirma</div>
+        </div>
+      </div>
+
+      <div class="det-row">
+        <div class="det-icon">📍</div>
+        <div class="det-info">
+          <div class="det-label">Lugar</div>
+          <div class="det-valor">Mi Casa · Ver ubicación abajo</div>
+        </div>
+      </div>
+
+      <div class="det-row">
+        <div class="det-icon">🎂</div>
+        <div class="det-info">
+          <div class="det-label">Celebramos a</div>
+          <div class="det-valor">Nassiry — Mi Nachy</div>
+        </div>
+      </div>
+
+      <div class="sep" style="margin-top:14px;"></div>
+
+      <!-- ALERTA PRESENTE -->
+      <div class="alerta-presente">
+        <div style="font-size:22px; filter:grayscale(1) brightness(1.5);">🎁</div>
+        <div class="alerta-presente-txt">
+          <strong>⚠ ATENCIÓN</strong>
+          No olvides traer tu presente.<br/>Es parte del protocolo.
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="irModal(3)" style="margin-top:16px;">
+        ¿DÓNDE ES? &nbsp;▸
+      </button>
+      <div class="mcard-linea-b"></div>
+    </div>
+  </div>
+
+  <!-- ── MODAL 3 — UBICACIÓN ── -->
+  <div class="modal-screen" id="modal-3">
+    <div class="mcard">
+      <div class="mcard-linea-t"></div>
+      <div class="t-codigo">// coordenadas del objetivo //</div>
+      <div class="sep"></div>
+      <span class="m3-pin">📍</span>
+      <div class="t-grande" style="margin-bottom:6px;">MI CASA</div>
+      <div class="t-orbitron" style="font-size:clamp(10px,2.5vw,13px); margin-bottom:4px; color:var(--gris4);">
+        DIRECCIÓN POR CONFIRMAR
+      </div>
+      <div class="t-small" style="margin-bottom:22px;">Toca para abrir en Google Maps</div>
+      <a
+        href="REEMPLAZAR_CON_LINK_GOOGLE_MAPS"
+        target="_blank" rel="noopener"
+        class="btn btn-maps"
+        id="maps-btn"
+        style="margin-bottom:18px;"
+      >
+        <span>📍</span><span>VER EN GOOGLE MAPS</span>
+      </a>
+      <div class="sep"></div>
+      <button class="btn btn-primary" onclick="irModal(4)" style="margin-top:16px;">
+        SIGUIENTE &nbsp;▸
+      </button>
+      <div class="mcard-linea-b"></div>
+    </div>
+  </div>
+
+  <!-- ── MODAL 4 — COUNTDOWN + CIERRE ── -->
+  <div class="modal-screen" id="modal-4">
+    <div class="mcard">
+      <div class="mcard-linea-t"></div>
+      <div class="t-codigo">// tiempo restante para la misión //</div>
+      <div class="sep"></div>
+      <div class="cd-wrap">
+        <div class="cd-box"><div class="cd-num" id="cd-d">--</div><div class="cd-lbl">Días</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-h">--</div><div class="cd-lbl">Horas</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-m">--</div><div class="cd-lbl">Min</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-s">--</div><div class="cd-lbl">Seg</div></div>
+      </div>
+      <div class="sep"></div>
+      <div class="t-grande" style="font-size:clamp(20px,6vw,36px); margin-bottom:8px;">
+        TE ESPERAMOS
+      </div>
+      <div class="t-small" style="margin-bottom:6px; line-height:1.8;">
+        No faltes · Nassiry cuenta contigo<br/>
+        Cumpleaños 2026 · Mi Nachy
+      </div>
+      <div style="font-size:clamp(18px,5vw,28px); letter-spacing:10px; margin:14px 0; filter:grayscale(1) brightness(1.4);">
+        🖤 ⭐ 🖤
+      </div>
+      <button class="btn btn-white" onclick="relanzarParticulas()">
+        ★ CELEBRAR ★
+      </button>
+      <div class="mcard-linea-b"></div>
+    </div>
+  </div>
+
+</div><!-- /modal-container -->
+
+<!-- Botón música -->
+<button id="music-btn" onclick="toggleMusica()">🎵</button>
+
+<audio id="audio" loop>
+  <source src="musica_nassiry.mp3" type="audio/mpeg"/>
+</audio>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+/* ═══════════════════════════
+   NOMBRE DESDE URL ?para=X
+═══════════════════════════ */
+(function(){
+  const p = new URLSearchParams(window.location.search);
+  const n = p.get('para') || p.get('nombre');
+  const el = document.getElementById('nombre-inv');
+  if(n && n.trim()) el.textContent = n.trim().toUpperCase();
+})();
+
+/* ═══════════════════════════
+   ESTÁTICA DE TV
+═══════════════════════════ */
+const cStatic = document.getElementById('canvas-static');
+const sCtx    = cStatic.getContext('2d');
+function resSt(){ cStatic.width=innerWidth; cStatic.height=innerHeight; }
+resSt(); addEventListener('resize', resSt);
+
+let staticActivo = true;
+function animStatic(){
+  if(!staticActivo){ sCtx.clearRect(0,0,cStatic.width,cStatic.height); return; }
+  const img = sCtx.createImageData(cStatic.width, cStatic.height);
+  const data = img.data;
+  for(let i=0; i<data.length; i+=4){
+    const v = Math.random() < 0.04 ? Math.floor(Math.random()*80+10) : 0;
+    data[i]=data[i+1]=data[i+2]=v; data[i+3]=v>0?180:0;
+  }
+  sCtx.putImageData(img, 0, 0);
+  requestAnimationFrame(animStatic);
+}
+animStatic();
+
+/* ═══════════════════════════
+   PARTÍCULAS PLATEADAS
+═══════════════════════════ */
+const cP  = document.getElementById('canvas-parts');
+const pCx = cP.getContext('2d');
+function resP(){ cP.width=innerWidth; cP.height=innerHeight; }
+resP(); addEventListener('resize', resP);
+
+const COLS_PLATA = ['#C0C0C0','#E8E8E8','#A0A0A0','#FFFFFF','#888888'];
+class PartPlata {
+  constructor(){ this.reset(true); }
+  reset(ini){
+    this.x  = Math.random()*cP.width;
+    this.y  = ini ? Math.random()*cP.height : cP.height+10;
+    this.r  = Math.random()*1.8+.3;
+    this.vx = (Math.random()-.5)*.4;
+    this.vy = -(Math.random()*.6+.15);
+    this.al = Math.random()*.5+.2;
+    this.c  = COLS_PLATA[Math.floor(Math.random()*COLS_PLATA.length)];
+    this.star = Math.random()<.1;
+  }
+  up(){ this.x+=this.vx; this.y+=this.vy; this.al-=.0007; if(this.y<-10||this.al<=0)this.reset(false); }
+  dr(){
+    pCx.save(); pCx.globalAlpha=Math.max(0,this.al);
+    pCx.fillStyle=this.c; pCx.shadowColor=this.c; pCx.shadowBlur=this.star?10:3;
+    pCx.beginPath();
+    if(this.star){
+      let r=(Math.PI/2)*3, s=Math.PI/5;
+      pCx.moveTo(this.x,this.y-this.r*1.5);
+      for(let i=0;i<5;i++){
+        pCx.lineTo(this.x+Math.cos(r)*this.r*1.5,this.y+Math.sin(r)*this.r*1.5); r+=s;
+        pCx.lineTo(this.x+Math.cos(r)*this.r*.5,this.y+Math.sin(r)*this.r*.5);  r+=s;
+      } pCx.closePath();
+    } else { pCx.arc(this.x,this.y,this.r,0,Math.PI*2); }
+    pCx.fill(); pCx.restore();
+  }
+}
+const partsArr = Array.from({length:90},()=>new PartPlata());
+let partsBurst = [];
+
+function animParts(){
+  pCx.clearRect(0,0,cP.width,cP.height);
+  partsArr.forEach(p=>{ p.up(); p.dr(); });
+  partsBurst = partsBurst.filter(p=>p.al>0);
+  partsBurst.forEach(p=>{ p.up(); p.dr(); });
+  requestAnimationFrame(animParts);
+}
+animParts();
+
+function relanzarParticulas(){
+  for(let i=0;i<180;i++){
+    const p = new PartPlata();
+    p.x=innerWidth/2; p.y=innerHeight*.4;
+    p.vx=(Math.random()-.5)*10; p.vy=(Math.random()-.5)*10-4;
+    p.al=1; p.r=Math.random()*3+1; p.star=Math.random()<.3;
+    partsBurst.push(p);
+  }
+}
+
+/* ═══════════════════════════
+   MODALES
+═══════════════════════════ */
+let modalActual = -1;
+let typewriterDone = false;
+
+function irModal(n){
+  if(modalActual>=0){
+    const cur = document.getElementById('modal-'+modalActual);
+    cur.classList.remove('activo');
+    cur.classList.add('saliendo');
+    setTimeout(()=>cur.classList.remove('saliendo'),380);
+  }
+  modalActual = n;
+  setTimeout(()=>{
+    document.getElementById('modal-'+n).classList.add('activo');
+    actualizarDots(n);
+    if(n===1) iniciarTypewriter();
+  }, 220);
+}
+
+function actualizarDots(n){
+  document.querySelectorAll('.dot').forEach(d=>{
+    d.classList.toggle('activo', parseInt(d.dataset.i)===n);
+  });
+}
+
+function iniciarTypewriter(){
+  if(typewriterDone) return;
+  typewriterDone = true;
+  const el = document.getElementById('tw-txt');
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = 'typing 2.5s steps(40,end) 0.3s forwards, cursorBlink .8s step-end infinite';
+}
+
+/* ═══════════════════════════
+   ENTRAR — desbloquea audio
+═══════════════════════════ */
+let sobreAbierto = false;
+
+function entrar(){
+  if(sobreAbierto) return;
+  sobreAbierto = true;
+
+  // Audio DIRECTO en el handler del toque
+  audio.volume = 0;
+  audio.play().then(()=>{
+    playing=true; btnMus.textContent='🔊';
+    let v=0; const fi=setInterval(()=>{
+      v=Math.min(v+.03,.42); audio.volume=v;
+      if(v>=.42) clearInterval(fi);
+    },80);
+  }).catch(()=>{ playing=false; btnMus.textContent='🔇'; });
+
+  // Glitch de transición
+  const gs = document.getElementById('glitch-screen');
+  gs.classList.add('activo');
+
+  // Bajar estática gradualmente
+  setTimeout(()=>{ staticActivo=false; },400);
+
+  // Ocultar welcome
+  setTimeout(()=>{
+    document.getElementById('welcome').classList.add('oculto');
+    document.getElementById('dots').classList.add('visible');
+    irModal(0);
+    setTimeout(()=>gs.classList.remove('activo'),800);
+  }, 600);
+}
+
+/* ═══════════════════════════
+   MÚSICA
+═══════════════════════════ */
+const audio  = document.getElementById('audio');
+const btnMus = document.getElementById('music-btn');
+let   playing= false;
+
+function toggleMusica(){
+  if(playing){ audio.pause(); playing=false; btnMus.textContent='🔇'; }
+  else{ audio.play(); playing=true; btnMus.textContent='🔊'; }
+}
+
+/* ═══════════════════════════
+   COUNTDOWN — 10 Dic 2025 20:00
+═══════════════════════════ */
+const FIESTA = new Date('2026-12-10T20:00:00');
+function tick(){
+  const diff = FIESTA - new Date();
+  if(diff<=0){
+    ['cd-d','cd-h','cd-m','cd-s'].forEach((id,i)=>{
+      document.getElementById(id).textContent=['¡','YA','ES','!'][i];
+    }); return;
+  }
+  document.getElementById('cd-d').textContent=String(Math.floor(diff/864e5)).padStart(2,'0');
+  document.getElementById('cd-h').textContent=String(Math.floor(diff%864e5/36e5)).padStart(2,'0');
+  document.getElementById('cd-m').textContent=String(Math.floor(diff%36e5/6e4)).padStart(2,'0');
+  document.getElementById('cd-s').textContent=String(Math.floor(diff%6e4/1e3)).padStart(2,'0');
+}
+tick(); setInterval(tick,1000);
+
+</script>
+</body>
+</html>
