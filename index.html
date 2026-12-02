@@ -567,6 +567,150 @@
     .gc-br { bottom:12px; right:12px; border-width:0 1px 1px 0; }
 
     /* ══════════════════════════════════════
+       FOTO — ARCHIVO CLASIFICADO
+    ══════════════════════════════════════ */
+    .archivo-wrap {
+      position: relative;
+      width: 100%;
+      margin: 14px 0;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--gris2);
+    }
+    /* Esquinas */
+    .archivo-wrap::before, .archivo-wrap::after {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      border-color: var(--plata3); border-style: solid;
+      z-index: 4;
+    }
+    .archivo-wrap::before { top:8px; left:8px; border-width:2px 0 0 2px; }
+    .archivo-wrap::after  { bottom:8px; right:8px; border-width:0 2px 2px 0; }
+
+    .foto-contenedor {
+      position: relative;
+      width: 100%;
+    }
+    .foto-img {
+      width: 100%;
+      height: clamp(260px, 55vw, 380px);
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      filter: grayscale(0.2) contrast(1.1);
+      opacity: 0;
+      animation: fotoEntrada 1.4s ease 0.3s forwards;
+    }
+    @keyframes fotoEntrada {
+      0%   { opacity: 0; filter: grayscale(1) brightness(2.5) blur(6px); transform: scale(1.06); }
+      35%  { opacity: 0.5; filter: grayscale(.9) brightness(1.6) blur(2px); }
+      100% { opacity: 1; filter: grayscale(0.2) contrast(1.1) blur(0); transform: scale(1); }
+    }
+
+    /* Escáner */
+    .foto-scanner {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 4px;
+      background: linear-gradient(90deg, transparent 0%, rgba(192,192,192,.9) 50%, transparent 100%);
+      box-shadow: 0 0 12px rgba(192,192,192,.7), 0 0 24px rgba(192,192,192,.3);
+      animation: scanner 1.8s ease 0.3s forwards;
+      opacity: 0; z-index: 3;
+    }
+    @keyframes scanner {
+      0%   { top: 0%;   opacity: 1; }
+      88%  { top: 100%; opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    /* Glitch */
+    .foto-glitch {
+      position: absolute; inset: 0; z-index: 3;
+      pointer-events: none;
+      animation: fotoGlitch 1.4s ease 0.3s forwards;
+    }
+    @keyframes fotoGlitch {
+      0%,100% { opacity: 0; }
+      12% { opacity: 1; clip-path: inset(15% 0 70% 0); transform: translateX(-6px); background: rgba(255,255,255,.06); }
+      18% { opacity: 1; clip-path: inset(65% 0 8%  0); transform: translateX(5px); }
+      25% { opacity: 0; }
+    }
+
+    /* Overlay degradado inferior para los datos */
+    .foto-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 55%;
+      background: linear-gradient(to top, rgba(0,0,0,.92) 30%, transparent 100%);
+      z-index: 2;
+    }
+
+    /* Header de archivo arriba */
+    .foto-header {
+      position: absolute; top: 0; left: 0; right: 0;
+      background: rgba(0,0,0,.7);
+      backdrop-filter: blur(2px);
+      padding: 7px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      z-index: 3;
+      border-bottom: 1px solid var(--gris2);
+    }
+    .foto-header-txt {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px; color: var(--plata3);
+      letter-spacing: 2px; text-transform: uppercase;
+    }
+    .foto-header-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--verde);
+      box-shadow: 0 0 6px var(--verde);
+      animation: parpadeo .8s step-end infinite;
+    }
+
+    /* Datos HUD encima del overlay inferior */
+    .archivo-datos {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      z-index: 3; padding: 12px 14px 14px;
+    }
+    .archivo-titulo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(22px, 6vw, 32px);
+      color: var(--blanco);
+      letter-spacing: 4px;
+      line-height: 1;
+      margin-bottom: 8px;
+      text-shadow: 0 0 20px rgba(255,255,255,.3);
+    }
+    .archivo-filas {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .archivo-fila {
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0,0,0,.55);
+      border: 1px solid var(--gris2);
+      border-radius: 3px;
+      padding: 4px 8px;
+    }
+    .archivo-fila:nth-child(1) { animation: fadeInDato .3s ease .7s both; }
+    .archivo-fila:nth-child(2) { animation: fadeInDato .3s ease 1.0s both; }
+    .archivo-fila:nth-child(3) { animation: fadeInDato .3s ease 1.3s both; }
+    .archivo-fila:nth-child(4) { animation: fadeInDato .3s ease 1.6s both; }
+    @keyframes fadeInDato {
+      0%  { opacity: 0; transform: translateY(6px); }
+      100%{ opacity: 1; transform: translateY(0); }
+    }
+    .archivo-key {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 8px; color: var(--gris4);
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    .archivo-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: clamp(9px, 2.2vw, 11px);
+      color: var(--plata2); letter-spacing: 1px;
+    }
+    .archivo-val.verde { color: var(--verde); }
+
+    /* ══════════════════════════════════════
        ALERTA PRESENTE
     ══════════════════════════════════════ */
     .alerta-presente {
@@ -680,6 +824,45 @@
       <span class="m1-nachy">MI NACHY</span>
       <div class="m1-cumple">★ CUMPLEAÑOS ★</div>
       <div class="sep"></div>
+
+      <!-- FOTO ARCHIVO CLASIFICADO -->
+      <div class="archivo-wrap">
+        <div class="foto-contenedor">
+          <!-- Header superior -->
+          <div class="foto-header">
+            <div class="foto-header-txt">▓ ARCHIVO CLASIFICADO · 2026 ▓</div>
+            <div class="foto-header-dot"></div>
+          </div>
+          <!-- Foto grande -->
+          <img class="foto-img" src="nassiry_cumplefoto.jpg" alt="Nassiry"/>
+          <div class="foto-scanner"></div>
+          <div class="foto-glitch"></div>
+          <!-- Overlay degradado inferior -->
+          <div class="foto-overlay"></div>
+          <!-- Datos HUD encima del overlay -->
+          <div class="archivo-datos">
+            <div class="archivo-titulo">MI NACHY</div>
+            <div class="archivo-filas">
+              <div class="archivo-fila">
+                <div class="archivo-key">ID ·</div>
+                <div class="archivo-val">NASSIRY</div>
+              </div>
+              <div class="archivo-fila">
+                <div class="archivo-key">FCH ·</div>
+                <div class="archivo-val">10 · DIC · 2026</div>
+              </div>
+              <div class="archivo-fila">
+                <div class="archivo-key">EVT ·</div>
+                <div class="archivo-val">CUMPLEAÑOS</div>
+              </div>
+              <div class="archivo-fila">
+                <div class="archivo-key">EST ·</div>
+                <div class="archivo-val verde">▸ VIP</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="typewriter" id="tw-txt">Has sido elegid@ para celebrar esta noche.</div>
       <div style="height:16px;"></div>
       <div class="t-medio" style="font-size:clamp(12px,3vw,15px); margin-bottom:22px;">
